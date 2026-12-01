@@ -3,7 +3,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import * as C from './content.mjs';
+import * as EN_C from './content.mjs';
+import * as FR_C from './content.fr.mjs';
+import { FR_UI, FR_RULES } from './i18n.fr.mjs';
 import { createHash } from 'node:crypto';
 const ASSET_V = createHash('md5').update(fs.readFileSync(new URL('./assets/css/style.css', import.meta.url))).update(fs.readFileSync(new URL('./assets/js/main.js', import.meta.url))).digest('hex').slice(0, 8);
 
@@ -15,13 +17,16 @@ const OUT = path.resolve(__dirname, '..', PREVIEW ? 'docs-preview' : 'docs');
 // Absolute base path where the site is hosted. Used only by 404.html, which
 // GitHub Pages serves from any URL depth. Set BASE=/ when using a custom domain.
 const BASE = process.env.BASE ?? '/';
-const { site } = C;
+let C = EN_C;
+let site = C.site;
+let LANG = 'en';
+const LP = () => (LANG === 'en' ? '' : LANG + '/'); // URL prefix for the current language
 
 /* ---------------- helpers ---------------- */
 const esc = (s = '') =>
   String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const fmtDate = (d) =>
-  new Date(d + 'T12:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+  new Date(d + 'T12:00:00Z').toLocaleDateString(LANG === 'fr' ? 'fr-FR' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
 const readMins = (post) => {
   const words = post.body.filter((b) => b[0] === 'p' || b[0] === 'h').map((b) => b[1]).join(' ').split(/\s+/).length;
   return Math.max(1, Math.round(words / 200));
@@ -94,6 +99,23 @@ const ICONS = {
   linkedin: '<rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 10v7M8 7v.01M12 17v-4a2 2 0 0 1 4 0v4M12 10v7"/>',
   x: '<path d="M4 4l16 16M20 4 4 20"/>',
 };
+const ICON_GLOBE = '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>';
+ICONS.globe = ICON_GLOBE;
+// English and French are full translations on this site; the others use Google's automatic page translation.
+const LANGS = [
+  ['en', 'English', 'EN'], ['fr', 'Français', 'FR'],
+  ['ar', 'العربية', 'AR'], ['es', 'Español', 'ES'], ['pt', 'Português', 'PT'], ['de', 'Deutsch', 'DE'],
+  ['it', 'Italiano', 'IT'], ['zh-CN', '中文', '中文'], ['hi', 'हिन्दी', 'HI'], ['sw', 'Kiswahili', 'SW'],
+];
+function langMenu(r, pathOut, cls = '') {
+  const P = pathOut.replace(/index\.html$/, '');
+  const here = LANGS.find((l) => l[0] === LANG);
+  const href = (code) => code === 'en' ? (LANG === 'en' ? `${r}${P}` : `${r}../${P}`)
+    : code === 'fr' ? (LANG === 'fr' ? `${r}${P}` : `${r}fr/${P}`)
+    : `https://wealthymindandbody-com.translate.goog/${P}?_x_tr_sl=en&_x_tr_tl=${code}&_x_tr_hl=${code}`;
+  return `<details class="lang ${cls}"><summary aria-label="${LANG === 'fr' ? 'Choisir la langue' : 'Choose language'}">${icon('globe')}<span>${here[2]}</span>${icon('chevron')}</summary>
+  <ul>${LANGS.map(([code, name]) => `<li><a href="${href(code)}" hreflang="${code}" lang="${code}"${code === LANG ? ' aria-current="true"' : ''}${['en', 'fr'].includes(code) ? '' : ' target="_blank" rel="noopener"'}>${name}${['en', 'fr'].includes(code) ? '' : '<small>Google Translate</small>'}</a></li>`).join('')}</ul></details>`;
+}
 const icon = (n, cls = 'icon') =>
   `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[n] || ''}</svg>`;
 
@@ -104,11 +126,12 @@ const shopLinks = [
   { href: site.shopifyUrl || 'shop/#physical-products', ext: !!site.shopifyUrl, label: 'Physical Products', note: 'Shopify' },
   { href: site.digistoreUrl || 'shop/#digital-products', ext: !!site.digistoreUrl, label: 'Digital Products', note: 'Digistore24' },
 ];
-const serviceLinks = C.serviceMenu.map((m) => ({ href: `services/#${m.id}`, label: m.title }));
+let serviceLinks = C.serviceMenu.map((m) => ({ href: `services/#${m.id}`, label: m.title }));
 const linkHref = (r, l) => (l.ext ? l.href : r + l.href);
 const linkAttrs = (l) => (l.ext ? ' target="_blank" rel="noopener"' : '');
 
-const NAV = [
+let NAV;
+const makeNav = () => [
   { href: '', label: 'Home', key: 'home' },
   { href: 'about/', label: 'About', key: 'about' },
   { href: 'services/', label: 'Services', key: 'services', children: serviceLinks },
@@ -117,11 +140,14 @@ const NAV = [
   { href: 'faq/', label: 'FAQ', key: 'faq' },
   { href: 'contact/', label: 'Contact', key: 'contact' },
 ];
+NAV = makeNav();
+const rebuildNav = () => { serviceLinks = C.serviceMenu.map((m) => ({ href: `services/#${m.id}`, label: m.title })); NAV = makeNav(); };
 
 /* ---------------- layout ---------------- */
 function layout({ r, title, desc = site.description, key = '', body, pathOut, ogImg = 'meditation-sunset', base = '' }) {
   const fullTitle = title ? `${title} · ${site.name}` : `${site.name} — ${site.positioning.replace(/\.$/, '')}`;
-  const canonical = site.url + '/' + pathOut.replace(/index\.html$/, '');
+  const canonical = site.url + '/' + LP() + pathOut.replace(/index\.html$/, '');
+  const pathClean = pathOut.replace(/index\.html$/, '');
   const navItems = NAV.map((n) => {
     const active = n.key === key ? ' aria-current="page"' : '';
     if (!n.children) return `<li><a href="${r}${n.href}"${active}>${n.label}</a></li>`;
@@ -133,7 +159,9 @@ function layout({ r, title, desc = site.description, key = '', body, pathOut, og
     '@type': 'HealthAndBeautyBusiness',
     name: site.name,
     alternateName: site.brand,
-    url: site.url,
+    url: site.url + '/' + LP(),
+    inLanguage: LANG,
+    areaServed: 'Worldwide',
     telephone: site.phone,
     email: site.emails[0],
     address: { '@type': 'PostalAddress', addressLocality: 'Dubai', addressCountry: 'AE' },
@@ -141,7 +169,7 @@ function layout({ r, title, desc = site.description, key = '', body, pathOut, og
     sameAs: site.social.map((s) => s.url),
   };
   return `<!doctype html>
-<html lang="en">
+<html lang="${LANG}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -149,6 +177,10 @@ ${base ? `<base href="${base}">` : ''}
 <title>${esc(fullTitle)}</title>
 <meta name="description" content="${esc(desc)}">
 <link rel="canonical" href="${canonical}">
+<link rel="alternate" hreflang="en" href="${site.url}/${pathClean}">
+<link rel="alternate" hreflang="fr" href="${site.url}/fr/${pathClean}">
+<link rel="alternate" hreflang="x-default" href="${site.url}/${pathClean}">
+<meta property="og:locale" content="${LANG === 'fr' ? 'fr_FR' : 'en_US'}">
 <meta name="theme-color" content="#2C4634">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="${site.name}">
@@ -179,6 +211,7 @@ ${base ? `<base href="${base}">` : ''}
     <span class="topbar__links">
       <a class="topbar__phone" href="tel:${site.phone}">${icon('phone')} ${site.phoneDisplay}</a>
       <a class="topbar__email" href="mailto:${site.emails[0]}">${icon('mail')} ${site.emails[0]}</a>
+      ${langMenu(r, pathOut)}
       ${site.social.filter((x) => ['Instagram', 'YouTube'].includes(x.name)).map((x) => `<a class="topbar__soc" href="${x.url}" target="_blank" rel="noopener" aria-label="${x.name} ${x.handle || ''}" title="${x.name}: ${x.handle || ''}">${icon(x.icon)}</a>`).join('')}
     </span>
   </div>
@@ -193,6 +226,7 @@ ${base ? `<base href="${base}">` : ''}
         <a class="btn btn--primary" href="${r}booking/"><span>Book a session</span>${icon('arrow')}</a>
         <p><a href="tel:${site.phone}">${site.phoneDisplay}</a><br><a href="mailto:${site.emails[0]}">${site.emails[0]}</a></p>
         <div class="social">${socialLinks()}</div>
+        ${langMenu(r, pathOut, 'lang--mobile')}
       </div>
     </nav>
     <a class="btn btn--primary btn--sm header__cta" href="${r}booking/"><span>Book a session</span>${icon('arrow')}</a>
@@ -990,7 +1024,7 @@ function postPage(r, p) {
   const related = C.posts.filter((x) => x !== p).slice(0, 3);
   const prev = C.posts[idx + 1];
   const next = C.posts[idx - 1];
-  const url = `${site.url}/blog/${p.slug}/`;
+  const url = `${site.url}/${LP()}blog/${p.slug}/`;
   const body = p.body.map((b) => {
     if (b[0] === 'p') return `<p>${b[1]}</p>`;
     if (b[0] === 'h') return `<h2>${b[1]}</h2>`;
@@ -1103,7 +1137,25 @@ function notFound(r) {
 }
 
 /* ---------------- write ---------------- */
+function translateUI(html) {
+  const look = (k) => { if (FR_UI[k]) return FR_UI[k]; for (const [re, to] of FR_RULES) if (re.test(k)) return k.replace(re, to); return null; };
+  const tr = (t) => {
+    const k = t.replace(/\s+/g, ' ').trim(); if (!k) return null;
+    let v = look(k);
+    if (!v && k.includes('&amp;')) { v = look(k.replace(/&amp;/g, '&')); if (v) v = v.replace(/&(?!amp;)/g, '&amp;'); }
+    return v ? t.replace(t.trim(), v) : null;
+  };
+  html = html.replace(/>([^<>]+)</g, (m, t) => { const v = tr(t); return v === null ? m : `>${v}<`; });
+  html = html.replace(/ (aria-label|placeholder|title|alt|content)="([^"]+)"/g, (m, a, v) => { const k = v.replace(/&amp;/g, '&'); const x = look(k) || look(v); return x ? ` ${a}="${x.replace(/"/g, '&quot;')}"` : m; });
+  return html;
+}
 function write(rel, html) {
+  if (LANG !== 'en' && rel.endsWith('.html')) {
+    // pages live one folder deeper (/fr/...): shared assets stay at the site root
+    html = html.replace(/(["'\s,(])((?:\.\.\/)+|\.\/)assets\//g, (m, pre, up) => `${pre}${up === './' ? '../' : '../' + up}assets/`);
+    html = translateUI(html);
+    rel = LANG + '/' + rel;
+  }
   if (PREVIEW && rel.endsWith('.html')) {
     html = html.replace(/href="(\.{1,2}\/[^"]*|[a-z0-9-]+\/[^"]*|)"/g, (m, u) => {
       if (/^(https?:|mailto:|tel:|#)/.test(u) || u.includes('assets/')) return m;
@@ -1144,6 +1196,19 @@ for (const p of C.posts) {
 }
 write('404.html', layout({ r: '', base: BASE, title: 'Page not found', body: notFound(''), pathOut: '404.html' }));
 
+// French version: same templates, French content, under /fr/
+LANG = 'fr'; C = FR_C; site = C.site; rebuildNav();
+for (const [rel, title, key, fn] of pages) {
+  const r = rootFor(rel);
+  write(rel, layout({ r, title: FR_UI[title] || title, key, body: fn(r), pathOut: rel }));
+}
+for (const p of C.posts) {
+  const rel = `blog/${p.slug}/index.html`;
+  const r = rootFor(rel);
+  write(rel, layout({ r, title: p.title, key: 'blog', desc: excerpt(p), body: postPage(r, p), pathOut: rel, ogImg: p.cover }));
+}
+LANG = 'en'; C = EN_C; site = C.site; rebuildNav();
+
 // Redirects from the old WordPress URLs, so existing links keep working.
 const redirects = {
   'about-us': 'about/', reservations: 'booking/', 'contacts-2': 'contact/', contacts: 'contact/',
@@ -1160,7 +1225,8 @@ for (const [from, to] of Object.entries(redirects)) {
 }
 
 // SEO files
-const urls = [...pages.map((p) => p[0]), ...C.posts.map((p) => `blog/${p.slug}/index.html`)].map((u) => site.url + '/' + u.replace(/index\.html$/, ''));
+const paths = [...pages.map((p) => p[0]), ...C.posts.map((p) => `blog/${p.slug}/index.html`)].map((u) => u.replace(/index\.html$/, ''));
+const urls = [...paths.map((u) => site.url + '/' + u), ...paths.map((u) => site.url + '/fr/' + u)];
 write('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u) => `  <url><loc>${u}</loc></url>`).join('\n')}\n</urlset>\n`);
 write('robots.txt', `User-agent: *\nAllow: /\nSitemap: ${site.url}/sitemap.xml\n`);
 write('.nojekyll', '');

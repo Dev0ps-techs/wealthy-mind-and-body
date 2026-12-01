@@ -1,5 +1,19 @@
 /* Wealthy Mind and Body — site interactions (no dependencies) */
 (() => {
+  // French messages when the page language is French
+  const FR = document.documentElement.lang === 'fr';
+  const FR_JS = {
+    'Close menu': 'Fermer le menu', 'Open menu': 'Ouvrir le menu',
+    'We are live right now — join on YouTube': 'Nous sommes en direct — rejoignez-nous sur YouTube', 'Next live session starts in': 'Prochaine séance en direct dans',
+    'Calendar invite downloaded — see you on the mat!': 'Invitation téléchargée — à bientôt sur le tapis !',
+    'Breathe in': 'Inspirez', 'Hold': 'Retenez', 'Breathe out': 'Expirez', 'Stop': 'Arrêter', 'Follow the circle…': 'Suivez le cercle…',
+    'Ready': 'Prête', 'Start breathing': 'Commencer à respirer', 'Copied to clipboard': 'Copié dans le presse-papiers',
+    'Please complete the highlighted fields.': 'Veuillez compléter les champs en surbrillance.',
+    'Opening your message — just press send!': 'Ouverture de votre message — il ne reste qu’à appuyer sur Envoyer !',
+    'Thank you! Please check your inbox.': 'Merci ! Consultez votre boîte mail.',
+    'Almost done — just press send in your email app.': 'Presque fini — appuyez sur Envoyer dans votre application e-mail.',
+  };
+  const T = (s) => (FR && FR_JS[s]) || s;
   const $ = (s, c = document) => c.querySelector(s);
   const $$ = (s, c = document) => [...c.querySelectorAll(s)];
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -51,7 +65,7 @@
   const nav = $('#site-nav');
   const setNav = (open) => {
     burger.setAttribute('aria-expanded', open);
-    burger.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+    burger.setAttribute('aria-label', open ? T('Close menu') : T('Open menu'));
     nav.classList.toggle('is-open', open);
     document.body.style.overflow = open ? 'hidden' : '';
   };
@@ -292,13 +306,13 @@
       const diff = start - now;
       const isLive = diff <= 0;
       cd.classList.toggle('is-live', isLive);
-      $('.countdown__label', live).innerHTML = isLive ? '<span class="live-dot"></span> We are live right now — join on YouTube' : 'Next live session starts in';
+      $('.countdown__label', live).innerHTML = isLive ? '<span class="live-dot"></span> ' + T('We are live right now — join on YouTube') : T('Next live session starts in');
       if (!isLive) {
         set('h', Math.floor(diff / 3600e3));
         set('m', Math.floor((diff % 3600e3) / 60e3));
         set('s', Math.floor((diff % 60e3) / 1000));
       }
-      $('[data-cd-local]', live).textContent = `That’s ${fmtLocal(isLive ? start : start, { weekday: 'long', hour: 'numeric', minute: '2-digit' })} in your time zone.`;
+      $('[data-cd-local]', live).textContent = (FR ? `Soit ${fmtLocal(start, { weekday: 'long', hour: 'numeric', minute: '2-digit' })} dans votre fuseau horaire.` : `That’s ${fmtLocal(isLive ? start : start, { weekday: 'long', hour: 'numeric', minute: '2-digit' })} in your time zone.`);
     };
     tick(); setInterval(tick, 1000);
     const list = $('[data-upcoming]', live);
@@ -328,7 +342,7 @@
       a.download = 'wealthy-mind-and-body-live.ics';
       a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-      toast('Calendar invite downloaded — see you on the mat!');
+      toast(T('Calendar invite downloaded — see you on the mat!'));
     });
   }
 
@@ -347,11 +361,11 @@
       if (running) { stop(); start(); }
     }));
     const phases = () => [
-      ['Breathe in', pattern[0], 1.9], ['Hold', pattern[1], 1.9], ['Breathe out', pattern[2], 1], ['Hold', pattern[3], 1],
+      [T('Breathe in'), pattern[0], 1.9], [T('Hold'), pattern[1], 1.9], [T('Breathe out'), pattern[2], 1], [T('Hold'), pattern[3], 1],
     ].filter((p) => p[1] > 0);
     const run = (idx) => {
       const ph = phases();
-      if (idx >= ph.length) { cycles++; cyclesEl.textContent = `${cycles} ${cycles === 1 ? 'cycle' : 'cycles'} complete · keep going`; idx = 0; }
+      if (idx >= ph.length) { cycles++; cyclesEl.textContent = (FR ? `${cycles} ${cycles === 1 ? 'cycle terminé' : 'cycles terminés'} · continuez` : `${cycles} ${cycles === 1 ? 'cycle' : 'cycles'} complete · keep going`); idx = 0; }
       const [name, secs, scale] = ph[idx];
       label.textContent = name;
       circle.style.setProperty('--dur', `${secs}s`);
@@ -365,12 +379,12 @@
       };
       timer = setTimeout(step, 1000);
     };
-    const start = () => { running = true; cycles = 0; startBtn.firstElementChild.textContent = 'Stop'; cyclesEl.textContent = 'Follow the circle…'; run(0); };
+    const start = () => { running = true; cycles = 0; startBtn.firstElementChild.textContent = T('Stop'); cyclesEl.textContent = T('Follow the circle…'); run(0); };
     const stop = () => {
       running = false; clearTimeout(timer);
       circle.style.setProperty('--dur', '1s'); circle.style.transform = '';
-      label.textContent = 'Ready'; count.textContent = '';
-      startBtn.firstElementChild.textContent = 'Start breathing';
+      label.textContent = T('Ready'); count.textContent = '';
+      startBtn.firstElementChild.textContent = T('Start breathing');
     };
     startBtn.addEventListener('click', () => (running ? stop() : start()));
   });
@@ -404,7 +418,7 @@
   document.addEventListener('click', async (e) => {
     const b = e.target.closest('[data-copy]');
     if (!b) return;
-    try { await navigator.clipboard.writeText(b.dataset.copy); toast('Copied to clipboard'); }
+    try { await navigator.clipboard.writeText(b.dataset.copy); toast(T('Copied to clipboard')); }
     catch { toast(b.dataset.copy); }
   });
 
@@ -421,7 +435,7 @@
       if (!valid) ok = false;
     });
     const err = $('.form__error', form);
-    if (err) err.textContent = ok ? '' : 'Please complete the highlighted fields.';
+    if (err) err.textContent = ok ? '' : T('Please complete the highlighted fields.');
     if (!ok) $(':invalid', form)?.focus();
     return ok;
   };
@@ -443,9 +457,9 @@
       e.preventDefault();
       if (!validate(booking)) return;
       const f = Object.fromEntries(new FormData(booking));
-      const msg = `Hello! I'd like to book a session.\n\nName: ${f.first} ${f.last}\nPhone: ${f.phone}\nEmail: ${f.email}\nService: ${f.service}\nDate: ${f.date}\nTime: ${f.time}${f.notes ? `\nNotes: ${f.notes}` : ''}`;
+      const msg = (FR ? '[FR] ' : '') + `Hello! I'd like to book a session.\n\nName: ${f.first} ${f.last}\nPhone: ${f.phone}\nEmail: ${f.email}\nService: ${f.service}\nDate: ${f.date}\nTime: ${f.time}${f.notes ? `\nNotes: ${f.notes}` : ''}`;
       via(e) === 'email' ? openEmail(`Booking request — ${f.service}`, msg) : openWhatsApp(msg);
-      toast('Opening your message — just press send!');
+      toast(T('Opening your message — just press send!'));
     });
   }
 
@@ -454,9 +468,9 @@
     e.preventDefault();
     if (!validate(contact)) return;
     const f = Object.fromEntries(new FormData(contact));
-    const msg = `Hello! My name is ${f.name} (${f.email}).\n\n${f.message}`;
-    via(e) === 'email' ? openEmail(`Message from ${f.name}`, msg) : openWhatsApp(msg);
-    toast('Opening your message — just press send!');
+    const msg = FR ? `Bonjour ! Je m’appelle ${f.name} (${f.email}).\n\n${f.message}` : `Hello! My name is ${f.name} (${f.email}).\n\n${f.message}`;
+    via(e) === 'email' ? openEmail(FR ? `Message de ${f.name}` : `Message from ${f.name}`, msg) : openWhatsApp(msg);
+    toast(T('Opening your message — just press send!'));
   });
 
   // Email sign-ups (newsletter, free resources, shop notify)
@@ -470,11 +484,11 @@
       if (FORM_ENDPOINT) {
         try {
           await fetch(FORM_ENDPOINT, { method: 'POST', headers: { Accept: 'application/json' }, body: new FormData(form) });
-          form.reset(); toast('Thank you! Please check your inbox.'); return;
+          form.reset(); toast(T('Thank you! Please check your inbox.')); return;
         } catch { /* fall through to email */ }
       }
       openEmail(topic, `Hello! Please add me: ${input.value}`);
-      toast('Almost done — just press send in your email app.');
+      toast(T('Almost done — just press send in your email app.'));
     });
   });
 })();

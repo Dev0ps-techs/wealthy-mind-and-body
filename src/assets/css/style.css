@@ -1340,3 +1340,28 @@ html.is-loading, html.is-loading body { overflow: hidden; }
 /* Slogan centred under the domain name */
 .header .logo { align-items: center; }
 .header .logo__tag { text-align: center; padding-left: 0; align-self: center; }
+
+/* Language selector */
+.lang { position: relative; }
+.lang summary { list-style: none; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; padding: 3px 9px; border: 1px solid rgba(255,255,255,.25); border-radius: 30px; font-size: .74rem; font-weight: 600; letter-spacing: .06em; }
+.lang summary::-webkit-details-marker { display: none; }
+.lang summary .icon { width: 13px; height: 13px; }
+.lang summary .icon:last-child { width: 11px; height: 11px; transition: transform .25s; }
+.lang[open] summary .icon:last-child { transform: rotate(180deg); }
+.lang ul { position: absolute; right: 0; top: calc(100% + 8px); z-index: 80; list-style: none; margin: 0; padding: 6px; min-width: 190px; background: #fff; color: var(--sage-ink); border-radius: 14px; box-shadow: 0 18px 40px -12px rgba(0,0,0,.35); }
+.lang li a { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 9px; color: inherit !important; font-size: .9rem; }
+.lang li a:hover, .lang li a[aria-current] { background: rgba(44,70,52,.08); }
+.lang li a[aria-current] { font-weight: 700; }
+.lang small { font-size: .62rem; opacity: .55; letter-spacing: .04em; }
+.lang--mobile { margin-top: 20px; }
+.lang--mobile summary { border-color: var(--line); color: var(--sage-ink); padding: 8px 14px; font-size: .85rem; }
+.lang--mobile ul { position: static; margin-top: 8px; box-shadow: none; border: 1px solid var(--line); }
+
+.lang summary .icon:last-child { transform: rotate(90deg); }
+.lang[open] summary .icon:last-child { transform: rotate(-90deg); }
+/* French: longer words — keep menu items on one line and give the header room */
+html[lang="fr"] .nav__list a { white-space: nowrap; }
+html[lang="fr"] .header__cta { white-space: nowrap; }
+@media (max-width: 1440px) { html[lang="fr"] .w30--header { display: none; } }
+@media (max-width: 600px) { .topbar__live { font-size: .74rem; } }
+@media (max-width: 1240px) { html[lang="fr"] .header__cta { padding-inline: 16px; font-size: .82rem; } html[lang="fr"] .header__cta .icon { display: none; } html[lang="fr"] .nav__list a { padding-inline: 10px; } }
