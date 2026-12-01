@@ -18,9 +18,9 @@ export const site = {
   location: 'Dubaï, Émirats arabes unis',
   locationNote:
     'Disponible pour des cours privés ou en groupe à domicile, dans les écoles, les entreprises ou les hôpitaux',
-  phone: '+971552630650',
-  phoneDisplay: '(+971) 55 263 0650',
-  whatsapp: '971552630650',
+  phone: '+971552807783',
+  phoneDisplay: '(+971) 55 280 7783',
+  whatsapp: '971552807783',
   emails: ['letchancengassa@gmail.com', 'info@mbm.tips'],
   description:
     'Pour les femmes de 30 ans et plus : là où le bien-être moderne rencontre la transformation du corps, de l’esprit et de l’âme. Maîtrise de l’état d’esprit, mouvement conscient et vie épanouie avec Letchance Ngassa — en direct chaque jour, en ligne partout dans le monde et en présentiel à Dubaï. Coaching de l’état d’esprit, YogaFit, Hatha, yoga prénatal, Yin yoga et yoga pour enfants, respiration consciente et méditation — en présentiel aux Émirats et en ligne dans le monde entier, y compris en Afrique et au Cameroun.',
