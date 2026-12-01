@@ -158,9 +158,6 @@ ${base ? `<base href="${base}">` : ''}
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="${r}assets/img/icon-32.png" sizes="32x32">
 <link rel="apple-touch-icon" href="${r}assets/img/icon-180.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="${r}assets/css/style.css?v=${ASSET_V}">
 <script type="application/ld+json">${JSON.stringify(jsonld)}</script>
 <script>(function(d){d.classList.add('js','is-loading');if('scrollRestoration' in history)history.scrollRestoration='manual';try{if(sessionStorage.getItem('wmb-seen'))d.classList.add('quick-load')}catch(e){}})(document.documentElement)</script>
@@ -342,6 +339,12 @@ const breathingWidget = () => `
 
 /* ---------------- pages ---------------- */
 function heroCarousel(r) {
+  // Slides after the first get data-src so their photos download only when shown (much faster first load on slow networks).
+  const parts = heroCarouselRaw(r).split(/(?=<div class="slide[ "])/);
+  return parts.map((part, k) => (k > 1 ? part.replace(/ src="/g, ' data-src="').replace(/ srcset="/g, ' data-srcset="') : part)).join('');
+}
+
+function heroCarouselRaw(r) {
   const S = C.slides;
   return `
 <section class="hero hero--carousel" data-hero aria-roledescription="carousel" aria-label="Highlights">

@@ -195,8 +195,12 @@
     const TIME = 6000;
     hero.style.setProperty('--slide-time', TIME + 'ms');
     let i = 0, timer = null;
+    // load a slide's photos on demand (they are deferred in the HTML)
+    const wake = (s) => s && $$('img[data-src]', s).forEach((im) => { if (im.dataset.srcset) im.srcset = im.dataset.srcset; im.src = im.dataset.src; im.removeAttribute('data-src'); im.removeAttribute('data-srcset'); });
+    addEventListener('load', () => setTimeout(() => wake(slides[1]), 1500));
     const go = (n) => {
       i = (n + slides.length) % slides.length;
+      wake(slides[i]); wake(slides[(i + 1) % slides.length]);
       slides.forEach((s, k) => {
         s.classList.toggle('is-active', k === i);
         s.setAttribute('aria-hidden', k !== i);
